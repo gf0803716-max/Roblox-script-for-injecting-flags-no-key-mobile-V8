@@ -1,0 +1,302 @@
+-- =========================================================
+--     GHOST HUB - NOVA UI AVANÇADA (SEM SCRIPTS DE EXPLOIT)
+-- =========================================================
+
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TeleportService = game:GetService("TeleportService")
+
+local LocalPlayer = Players.LocalPlayer
+local joinTime = os.time()
+
+-- Prevenção de Duplicatas
+if CoreGui:FindFirstChild("GhostHubPremium") then CoreGui.GhostHubPremium:Destroy() end
+
+-- ================== VARIÁVEIS DE CONFIGURAÇÃO (Ligue seu script aqui) ==================
+local Toggles = {
+    SilentAim = false,
+    Camlock = false,
+    WallCheck = false,
+    TeamCheck = false,
+    EspBox = false,
+    EspLine = false
+}
+
+local Sliders = {
+    FovSize = 150,
+    HitChance = 100
+}
+
+local Options = {
+    TargetType = "Player" -- Pode ser "Player" ou "NPC"
+}
+
+-- ================== BASE DA INTERFACE ==================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "GhostHubPremium"
+ScreenGui.Parent = CoreGui or LocalPlayer:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 580, 0, 380)
+MainFrame.Position = UDim2.new(0.5, -290, 0.5, -190)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 8)
+Instance.new("UIStroke", MainFrame).Color = Color3.fromRGB(60, 60, 70)
+
+-- Barra de Título
+local TitleBar = Instance.new("Frame", MainFrame)
+TitleBar.Size = UDim2.new(1, 0, 0, 40)
+TitleBar.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+TitleBar.BorderSizePixel = 0
+local TitleText = Instance.new("TextLabel", TitleBar)
+TitleText.Size = UDim2.new(1, -50, 1, 0)
+TitleText.Position = UDim2.new(0, 15, 0, 0)
+TitleText.Text = "GHOST HUB"
+TitleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleText.Font = Enum.Font.GothamBold
+TitleText.TextSize = 16
+TitleText.TextXAlignment = Enum.TextXAlignment.Left
+TitleText.BackgroundTransparency = 1
+
+local CloseBtn = Instance.new("TextButton", TitleBar)
+CloseBtn.Size = UDim2.new(0, 40, 0, 40)
+CloseBtn.Position = UDim2.new(1, -40, 0, 0)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 50, 50)
+CloseBtn.BackgroundTransparency = 1
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 16
+CloseBtn.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
+
+-- ================== SIDEBAR & INFO DO USUÁRIO ==================
+local Sidebar = Instance.new("Frame", MainFrame)
+Sidebar.Size = UDim2.new(0, 160, 1, -40)
+Sidebar.Position = UDim2.new(0, 0, 0, 40)
+Sidebar.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+Sidebar.BorderSizePixel = 0
+
+local TabContainer = Instance.new("Frame", Sidebar)
+TabContainer.Size = UDim2.new(1, 0, 1, -140)
+TabContainer.BackgroundTransparency = 1
+local TabListLayout = Instance.new("UIListLayout", TabContainer)
+TabListLayout.Padding = UDim.new(0, 5)
+TabListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+Instance.new("UIPadding", TabContainer).PaddingTop = UDim.new(0, 10)
+
+-- Painel de Usuário
+local UserPanel = Instance.new("Frame", Sidebar)
+UserPanel.Size = UDim2.new(1, -10, 0, 130)
+UserPanel.Position = UDim2.new(0, 5, 1, -135)
+UserPanel.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+Instance.new("UICorner", UserPanel).CornerRadius = UDim.new(0, 8)
+
+local Avatar = Instance.new("ImageLabel", UserPanel)
+Avatar.Size = UDim2.new(0, 35, 0, 35) Avatar.Position = UDim2.new(0, 10, 0, 10)
+Avatar.BackgroundTransparency = 1
+Instance.new("UICorner", Avatar).CornerRadius = UDim.new(1, 0)
+spawn(function()
+    local content, isReady = Players:GetUserThumbnailAsync(LocalPlayer.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420)
+    if isReady then Avatar.Image = content end
+end)
+
+local NickLabel = Instance.new("TextLabel", UserPanel)
+NickLabel.Size = UDim2.new(1, -55, 0, 35) NickLabel.Position = UDim2.new(0, 55, 0, 10)
+NickLabel.Text = LocalPlayer.DisplayName NickLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+NickLabel.Font = Enum.Font.GothamBold NickLabel.TextSize = 12 NickLabel.TextXAlignment = Enum.TextXAlignment.Left
+NickLabel.BackgroundTransparency = 1
+
+local FPSLabel = Instance.new("TextLabel", UserPanel)
+FPSLabel.Size = UDim2.new(1, -20, 0, 20) FPSLabel.Position = UDim2.new(0, 10, 0, 55)
+FPSLabel.TextColor3 = Color3.fromRGB(150, 255, 150) FPSLabel.BackgroundTransparency = 1
+FPSLabel.TextXAlignment = Enum.TextXAlignment.Left FPSLabel.Font = Enum.Font.GothamBold FPSLabel.TextSize = 11
+
+local SessionLabel = FPSLabel:Clone()
+SessionLabel.Parent = UserPanel SessionLabel.Position = UDim2.new(0, 10, 0, 75)
+SessionLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+
+local TimeLabel = FPSLabel:Clone()
+TimeLabel.Parent = UserPanel TimeLabel.Position = UDim2.new(0, 10, 0, 95)
+TimeLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+
+local frames = 0
+RunService.RenderStepped:Connect(function() frames = frames + 1 end)
+spawn(function()
+    while task.wait(1) do
+        FPSLabel.Text = "FPS: " .. frames
+        frames = 0
+        local seconds = os.time() - joinTime
+        local hrs = math.floor(seconds / 3600) local mins = math.floor((seconds % 3600) / 60) local secs = math.floor(seconds % 60)
+        SessionLabel.Text = string.format("Sessão: %02d:%02d:%02d", hrs, mins, secs)
+        TimeLabel.Text = "Hora: " .. os.date("%H:%M:%S")
+    end
+end)
+
+-- ================== ÁREA DE CONTEÚDO ==================
+local ContentArea = Instance.new("Frame", MainFrame)
+ContentArea.Size = UDim2.new(1, -160, 1, -40)
+ContentArea.Position = UDim2.new(0, 160, 0, 40)
+ContentArea.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+ContentArea.BorderSizePixel = 0
+
+local Tabs = {}
+local function CreateTabFrame(name)
+    local frame = Instance.new("ScrollingFrame")
+    frame.Name = name frame.Size = UDim2.new(1, 0, 1, 0)
+    frame.BackgroundTransparency = 1 frame.Visible = false frame.Parent = ContentArea
+    frame.ScrollBarThickness = 2 frame.CanvasSize = UDim2.new(0, 0, 2, 0)
+    local layout = Instance.new("UIListLayout", frame) layout.Padding = UDim.new(0, 8) layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    Instance.new("UIPadding", frame).PaddingTop = UDim.new(0, 10)
+    Tabs[name] = frame return frame
+end
+
+local TabBooster = CreateTabFrame("Booster")
+local TabCombat = CreateTabFrame("Combat")
+local TabConfigs = CreateTabFrame("Configs")
+
+local function SwitchTab(tabName) for k, v in pairs(Tabs) do v.Visible = (k == tabName) end end
+local function CreateTabButton(text, targetTab)
+    local btn = Instance.new("TextButton", TabContainer)
+    btn.Size = UDim2.new(1, -20, 0, 35) btn.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+    btn.Text = text btn.TextColor3 = Color3.fromRGB(200, 200, 200) btn.Font = Enum.Font.GothamBold btn.TextSize = 13
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+    btn.MouseButton1Click:Connect(function() SwitchTab(targetTab) end)
+end
+
+CreateTabButton("🚀 Booster/Flags", "Booster")
+CreateTabButton("⚔️ Combat (Aim)", "Combat")
+CreateTabButton("⚙️ Configurações", "Configs")
+Tabs["Combat"].Visible = true -- Inicia na aba Combat por padrão
+
+-- ================== UI BUILDER: FUNÇÕES ==================
+local function CreateSection(parent, text)
+    local lbl = Instance.new("TextLabel", parent)
+    lbl.Size = UDim2.new(1, -20, 0, 25) lbl.BackgroundTransparency = 1
+    lbl.Text = text lbl.TextColor3 = Color3.fromRGB(120, 150, 255)
+    lbl.Font = Enum.Font.GothamBold lbl.TextSize = 14 lbl.TextXAlignment = Enum.TextXAlignment.Left
+end
+
+local function CreateToggle(parent, text, varName)
+    local frame = Instance.new("Frame", parent)
+    frame.Size = UDim2.new(1, -20, 0, 40) frame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
+    
+    local lbl = Instance.new("TextLabel", frame)
+    lbl.Size = UDim2.new(1, -60, 1, 0) lbl.Position = UDim2.new(0, 15, 0, 0)
+    lbl.BackgroundTransparency = 1 lbl.Text = text lbl.TextColor3 = Color3.fromRGB(230, 230, 230)
+    lbl.Font = Enum.Font.GothamBold lbl.TextSize = 13 lbl.TextXAlignment = Enum.TextXAlignment.Left
+    
+    local btn = Instance.new("TextButton", frame)
+    btn.Size = UDim2.new(0, 40, 0, 20) btn.Position = UDim2.new(1, -55, 0.5, -10)
+    btn.BackgroundColor3 = Color3.fromRGB(50, 50, 55) btn.Text = ""
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(1, 0)
+    
+    local circle = Instance.new("Frame", btn)
+    circle.Size = UDim2.new(0, 16, 0, 16) circle.Position = UDim2.new(0, 2, 0.5, -8)
+    circle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Instance.new("UICorner", circle).CornerRadius = UDim.new(1, 0)
+    
+    btn.MouseButton1Click:Connect(function()
+        Toggles[varName] = not Toggles[varName]
+        if Toggles[varName] then
+            btn.BackgroundColor3 = Color3.fromRGB(80, 160, 80)
+            circle.Position = UDim2.new(1, -18, 0.5, -8)
+        else
+            btn.BackgroundColor3 = Color3.fromRGB(50, 50, 55)
+            circle.Position = UDim2.new(0, 2, 0.5, -8)
+        end
+    end)
+end
+
+local function CreateSlider(parent, text, varName, min, max)
+    local frame = Instance.new("Frame", parent)
+    frame.Size = UDim2.new(1, -20, 0, 55) frame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
+    
+    local lbl = Instance.new("TextLabel", frame)
+    lbl.Size = UDim2.new(1, -20, 0, 25) lbl.Position = UDim2.new(0, 15, 0, 5)
+    lbl.BackgroundTransparency = 1 lbl.Text = text .. ": " .. Sliders[varName]
+    lbl.TextColor3 = Color3.fromRGB(230, 230, 230) lbl.Font = Enum.Font.GothamBold lbl.TextSize = 13 lbl.TextXAlignment = Enum.TextXAlignment.Left
+    
+    local bg = Instance.new("Frame", frame)
+    bg.Size = UDim2.new(1, -30, 0, 6) bg.Position = UDim2.new(0, 15, 0, 35)
+    bg.BackgroundColor3 = Color3.fromRGB(50, 50, 55) Instance.new("UICorner", bg).CornerRadius = UDim.new(1, 0)
+    
+    local fill = Instance.new("Frame", bg)
+    fill.Size = UDim2.new((Sliders[varName]-min)/(max-min), 0, 1, 0) fill.BackgroundColor3 = Color3.fromRGB(100, 150, 255)
+    Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+    
+    local btn = Instance.new("TextButton", bg)
+    btn.Size = UDim2.new(1, 0, 1, 0) btn.BackgroundTransparency = 1 btn.Text = ""
+    
+    local dragging = false
+    local function update(input)
+        local pos = math.clamp((input.Position.X - bg.AbsolutePosition.X) / bg.AbsoluteSize.X, 0, 1)
+        fill.Size = UDim2.new(pos, 0, 1, 0)
+        local val = math.floor(min + (max - min) * pos)
+        Sliders[varName] = val lbl.Text = text .. ": " .. val
+    end
+    btn.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = true update(i) end end)
+    UserInputService.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = false end end)
+    UserInputService.InputChanged:Connect(function(i) if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then update(i) end end)
+end
+
+-- Drodown Simples (Alternador)
+local function CreateDropdown(parent, text, varName, opt1, opt2)
+    local frame = Instance.new("Frame", parent)
+    frame.Size = UDim2.new(1, -20, 0, 40) frame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
+    
+    local lbl = Instance.new("TextLabel", frame)
+    lbl.Size = UDim2.new(0.5, 0, 1, 0) lbl.Position = UDim2.new(0, 15, 0, 0)
+    lbl.BackgroundTransparency = 1 lbl.Text = text lbl.TextColor3 = Color3.fromRGB(230, 230, 230)
+    lbl.Font = Enum.Font.GothamBold lbl.TextSize = 13 lbl.TextXAlignment = Enum.TextXAlignment.Left
+    
+    local btn = Instance.new("TextButton", frame)
+    btn.Size = UDim2.new(0.4, 0, 0, 26) btn.Position = UDim2.new(0.6, -10, 0.5, -13)
+    btn.BackgroundColor3 = Color3.fromRGB(50, 50, 55) btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold btn.TextSize = 12 btn.Text = Options[varName]
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+    
+    btn.MouseButton1Click:Connect(function()
+        if Options[varName] == opt1 then Options[varName] = opt2 else Options[varName] = opt1 end
+        btn.Text = Options[varName]
+    end)
+end
+
+-- ================== PREENCHENDO A ABA COMBAT ==================
+CreateSection(TabCombat, "🎯 Silent Aim Configs")
+CreateToggle(TabCombat, "Habilitar Silent Aim", "SilentAim")
+CreateDropdown(TabCombat, "Modo de Alvo (Target)", "TargetType", "Player", "NPC") -- Botão para escolher NPC ou Player!
+CreateSlider(TabCombat, "Hit Chance (%)", "HitChance", 0, 100)
+CreateSlider(TabCombat, "FOV Size", "FovSize", 0, 1000)
+
+CreateSection(TabCombat, "⚙️ Aim Verificações")
+CreateToggle(TabCombat, "Wall Check (Checar Parede)", "WallCheck")
+CreateToggle(TabCombat, "Team Check", "TeamCheck")
+
+CreateSection(TabCombat, "👁️ ESP Visuals")
+CreateToggle(TabCombat, "ESP Box", "EspBox")
+CreateToggle(TabCombat, "ESP Linhas", "EspLine")
+
+-- ================== PREENCHENDO A ABA BOOSTER ==================
+local BoostLbl = Instance.new("TextLabel", TabBooster)
+BoostLbl.Size = UDim2.new(1, -20, 0, 50) BoostLbl.BackgroundTransparency = 1 BoostLbl.Text = "Colete suas Flags aqui." BoostLbl.TextColor3 = Color3.fromRGB(255,255,255) BoostLbl.Font = Enum.Font.GothamBold
+
+-- ================== PREENCHENDO A ABA CONFIGS ==================
+local RejoinBtn = Instance.new("TextButton", TabConfigs)
+RejoinBtn.Size = UDim2.new(1, -20, 0, 40) RejoinBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 50) RejoinBtn.Text = "🔄 Rejoin Server" RejoinBtn.TextColor3 = Color3.fromRGB(255, 255, 255) RejoinBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", RejoinBtn).CornerRadius = UDim.new(0, 6)
+RejoinBtn.MouseButton1Click:Connect(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer) end)
+
+-- ================== DRAG SCRIPT (ARRASTAR MENU) ==================
+local dragging, dragInput, dragStart, startPos
+TitleBar.InputBegan:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = true dragStart = input.Position startPos = MainFrame.Position end end)
+UserInputService.InputChanged:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end end)
+RunService.Heartbeat:Connect(function() if dragging and dragInput then local delta = dragInput.Position - dragStart MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y) end end)
+UserInputService.InputEnded:Connect(function(input) if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end end)
